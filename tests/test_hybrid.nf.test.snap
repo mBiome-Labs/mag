@@ -137,16 +137,20 @@
                     "bowtie2": "2.4.2"
                 },
                 "BOWTIE2_HOST_REMOVAL_ALIGN": {
-                    "bowtie2": "2.4.2"
+                    "bowtie2": "2.5.5",
+                    "pigz": 2.8,
+                    "samtools": 1.24
                 },
                 "BOWTIE2_HOST_REMOVAL_BUILD": {
-                    "bowtie2": "2.4.2"
+                    "bowtie2": "2.5.5"
                 },
                 "BOWTIE2_PHIX_REMOVAL_ALIGN": {
-                    "bowtie2": "2.4.2"
+                    "bowtie2": "2.5.5",
+                    "pigz": 2.8,
+                    "samtools": 1.24
                 },
                 "BOWTIE2_PHIX_REMOVAL_BUILD": {
-                    "bowtie2": "2.4.2"
+                    "bowtie2": "2.5.5"
                 },
                 "BUSCO_BUSCO": {
                     "busco": "6.1.0"

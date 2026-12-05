@@ -19,6 +19,24 @@ In the following cases, depending on the options you set in the pipeline, you ma
   - If `--coassemble_group`: all reads across all samples in a group will be pooled into one assembly job (e.g. MEGAHIT, metaSPAdes)
   - If `--gtdbtk_single_job`: all bins across all samples will be pooled into a single GTDBTk classification job
 
+## Large short-read samples
+
+### PhiX and host read removal
+
+`BOWTIE2_PHIX_REMOVAL_ALIGN` and `BOWTIE2_HOST_REMOVAL_ALIGN` write the reads they keep through `pigz`, so their throughput scales with the number of CPUs they get. Aligning against PhiX is almost free, so for PhiX removal most of the CPUs go into compression.
+For samples over about 50 Gbp, give both processes 16–32 CPUs:
+
+```groovy
+process {
+    withName: 'BOWTIE2_PHIX_REMOVAL_ALIGN|BOWTIE2_HOST_REMOVAL_ALIGN' {
+        cpus = 32
+    }
+}
+```
+
+Above about 16 CPUs, the limit becomes bowtie2 decompressing the gzipped input in a single stream.
+Optional `pigz` arguments can be passed with `ext.args3`, e.g. `ext.args3 = '-1'` for faster compression of these intermediate files at the cost of slightly larger files.
+
 ## Default resource requests
 
 The following table lists the default resources that Nextflow will request from a machine on it's first execution attempt for a given module.

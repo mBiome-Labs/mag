@@ -3,6 +3,12 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## dev
+
+### `Changed`
+
+- Speed up PhiX and host read removal: bowtie2 now writes SAM that is filtered by `samtools fastq` and compressed by `pigz` on several threads, instead of going through the single-threaded bowtie2 wrapper and `gzip` (`--un-conc-gz`). Updated bowtie2 to v2.5.5 for both index building and alignment. Removed reads' headers no longer contain comments or `/1`, `/2` suffixes, and `--host_removal_save_ids` now writes one `*.mapped.read_ids.txt` file per sample instead of one per mate (by @djwight)
+
 ## v5.5.0 - Purple Penguin [2026-08-01]
 
 ### `Added`
