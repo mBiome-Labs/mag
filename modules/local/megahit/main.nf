@@ -1,3 +1,8 @@
+/*
+ * Local copy of the nf-core/modules megahit module (git_sha 41dfa3f7c0ffabb96a6a813fe321c6d1cc5b6e46).
+ * The only change: megahit runs through bin/megahit_checkpoint.sh, which can keep MEGAHIT's
+ * checkpoints in S3 (ext.checkpoint_dir) and resume from them after a spot reclamation or retry.
+ */
 process MEGAHIT {
     tag "${meta.id}"
     label 'process_high'
@@ -26,8 +31,14 @@ process MEGAHIT {
     def args2 = task.ext.args2 ?: ''
     def prefix = task.ext.prefix ?: "${meta.id}"
     def reads_command = meta.single_end || !reads2 ? "-r ${reads1.join(',')}" : "-1 ${reads1.join(',')} -2 ${reads2.join(',')}"
+    // Optional checkpoint/resume (e.g. for spot instances): see bin/megahit_checkpoint.sh.
+    // With no checkpoint_dir the helper simply execs megahit.
+    def ckpt_dir = task.ext.checkpoint_dir ?: ''
+    def aws_cli  = task.ext.aws_cli ?: 'aws'
     """
-    megahit \\
+    export MEGAHIT_CKPT_AWS='${aws_cli}'
+    megahit_checkpoint.sh '${ckpt_dir}' ${task.cpus} ${task.memory ? task.memory.toBytes() : 0} -- \\
+        megahit \\
         ${args} \\
         -t ${task.cpus} \\
         ${reads_command} \\

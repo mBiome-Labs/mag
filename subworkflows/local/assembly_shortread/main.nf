@@ -1,5 +1,5 @@
 //MODULES
-include { MEGAHIT              } from '../../../modules/nf-core/megahit/main'
+include { MEGAHIT              } from '../../../modules/local/megahit/main'
 include { SPADES as METASPADES } from '../../../modules/nf-core/spades/main'
 
 workflow SHORTREAD_ASSEMBLY {

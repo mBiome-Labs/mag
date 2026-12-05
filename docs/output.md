@@ -88,13 +88,14 @@ FastQC is run for visualising the general quality metrics of the sequencing runs
 
 ### Remove PhiX sequences from short reads
 
-The pipeline uses bowtie2 to map the reads against PhiX and removes mapped reads.
+The pipeline uses bowtie2 to map the reads against PhiX and removes mapped reads. For paired-end data, a pair is removed only when it aligns concordantly; pairs where only one mate aligns are kept.
 
 <details markdown="1">
 <summary>Output files</summary>
 
 - `QC_shortreads/remove_phix/`
   - `[sample].phix_removed.bowtie2.log`: Contains a brief log file indicating how many reads have been retained.
+  - `[sample].phix_removed.unmapped*.fastq.gz`: Reads with PhiX removed, only present if `--save_phixremoved_reads` is set. Read headers contain only the read name: any comment after the first space and any `/1`, `/2` suffix are removed.
 
 </details>
 
@@ -107,7 +108,8 @@ The pipeline uses bowtie2 to map short reads against the host reference genome s
 
 - `QC_shortreads/remove_host/`
   - `[sample].host_removed.bowtie2.log`: Contains the bowtie2 log file indicating how many reads have been mapped.
-  - `[sample].host_removed.mapped*.read_ids.txt`: Contains a file listing the read ids of discarded reads.
+  - `[sample].host_removed.unmapped*.fastq.gz`: Reads with host reads removed, only present if `--save_hostremoved_reads` is set. Read headers contain only the read name: any comment after the first space and any `/1`, `/2` suffix are removed.
+  - `[sample].host_removed.mapped.read_ids.txt`: Sorted, de-duplicated list of the read names of discarded reads, only present if `--host_removal_save_ids` is set. For paired-end data both mates share a name, so one file covers both mates.
 
 </details>
 

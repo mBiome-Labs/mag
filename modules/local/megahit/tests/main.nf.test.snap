@@ -25,6 +25,19 @@
         },
         "timestamp": "2024-09-12T16:45:48.679485983"
     },
+    "sarscov2 - fastq - pe - checkpoint": {
+        "content": [
+            true,
+            [
+                "versions.yml:md5,e3c0731297c9abe2f495ab6d541ac0e6"
+            ]
+        ],
+        "meta": {
+            "nf-test": "0.8.4",
+            "nextflow": "24.04.4"
+        },
+        "timestamp": "2024-09-12T16:45:48.679485983"
+    },
     "sarscov2 - stub": {
         "content": [
             {

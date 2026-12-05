@@ -4,4 +4,9 @@ channels:
   - conda-forge
   - bioconda
 dependencies:
-  - bioconda::bowtie2=2.4.2
+  # Same environment as nf-core/modules bowtie2/align (community.wave.seqera.io/library/bowtie2_htslib_samtools_pigz)
+  # build >= 2 installs the CPU-specific bowtie2-align-*-v256 binaries; builds 0 and 1 omit them
+  - bioconda::bowtie2=2.5.5=*_2
+  - bioconda::htslib=1.24
+  - bioconda::samtools=1.24
+  - conda-forge::pigz=2.8
