@@ -5,7 +5,7 @@ nextflow_process {
     process "MEGAHIT"
 
     tag "modules"
-    tag "modules_nfcore"
+    tag "modules_local"
     tag "megahit"
 
     test("sarscov2 - fastq - se") {
@@ -90,6 +90,43 @@ nextflow_process {
                 { assert process.out.addi_contigs[0][1].each{path(it).linesGzip.toString().contains(">k")}},
                 { assert process.out.local_contigs[0][1].each{path(it).linesGzip.toString().contains(">k")}},
                 { assert process.out.kfinal_contigs[0][1].each{path(it).linesGzip.toString().contains(">k")}},
+                { assert snapshot(
+                        path(process.out.log[0][1]).readLines().last().contains("ALL DONE. Time elapsed"),
+                        process.out.versions
+                    ).match()
+                }
+            )
+        }
+
+    }
+
+    test("sarscov2 - fastq - pe - checkpoint") {
+
+        config "./checkpoint.config"
+
+        when {
+            params {
+                megahit_test_checkpoint_dir = "${outputDir}/checkpoint"
+            }
+            process {
+                """
+                input[0] = [ [id:"test", single_end:false],
+                    file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/fastq/test_1.fastq.gz', checkIfExists: true),
+                    file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/fastq/test_2.fastq.gz', checkIfExists: true)
+                    ]
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert process.success },
+                { assert path(process.out.contigs[0][1]).linesGzip.toString().contains(">k") },
+                // the final push leaves the finished state, without MEGAHIT's temporary files
+                { assert path("${outputDir}/checkpoint/done").exists() },
+                { assert path("${outputDir}/checkpoint/checkpoints.txt").exists() },
+                { assert path("${outputDir}/checkpoint/.ckpt_fingerprint").exists() },
+                { assert !path("${outputDir}/checkpoint/tmp").exists() },
                 { assert snapshot(
                         path(process.out.log[0][1]).readLines().last().contains("ALL DONE. Time elapsed"),
                         process.out.versions

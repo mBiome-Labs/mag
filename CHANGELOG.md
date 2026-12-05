@@ -5,6 +5,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## dev
 
+### `Added`
+
+- Add `--megahit_checkpoint_dir` to make MEGAHIT resumable after an interruption such as a spot instance reclamation: MEGAHIT's checkpoints are copied to S3 while it runs, and a retried or `-resume`d task continues from the last completed step, with the CPUs and memory of the new attempt. The MEGAHIT module is now a local copy of the nf-core module, wrapped by `bin/megahit_checkpoint.sh` (by @djwight)
+
 ### `Changed`
 
 - Speed up PhiX and host read removal: bowtie2 now writes SAM that is filtered by `samtools fastq` and compressed by `pigz` on several threads, instead of going through the single-threaded bowtie2 wrapper and `gzip` (`--un-conc-gz`). Updated bowtie2 to v2.5.5 for both index building and alignment. Removed reads' headers no longer contain comments or `/1`, `/2` suffixes, and `--host_removal_save_ids` now writes one `*.mapped.read_ids.txt` file per sample instead of one per mate (by @djwight)

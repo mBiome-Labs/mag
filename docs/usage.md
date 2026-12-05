@@ -428,6 +428,61 @@ We recommend adding the following line to your environment to limit this (typica
 NXF_OPTS='-Xms1g -Xmx4g'
 ```
 
+## Running MEGAHIT on spot instances
+
+MEGAHIT can run for days on large samples (over 100 Gbp), and on its own it starts over whenever its task is interrupted.
+With `--megahit_checkpoint_dir`, MEGAHIT copies its state to S3 after every completed step, and an interrupted assembly resumes from its last completed step instead.
+This makes it practical to run MEGAHIT on spot instances on AWS Batch.
+
+How it works:
+
+- MEGAHIT records each completed step (building the read library, then for each k: building the graph, assembling, local assembly, iterating, and finally merging).
+  Whenever a new step completes, a consistent copy of MEGAHIT's output directory is uploaded to `<megahit_checkpoint_dir>/<session id>/MEGAHIT-<sample>/` while MEGAHIT keeps running.
+- When the task starts again (an AWS Batch spot retry, a Nextflow retry, or a relaunch of the pipeline with `-resume`, which keeps the session id), the state is downloaded and MEGAHIT continues with `--continue`.
+  The CPUs and memory of the new attempt are used, so a retry with more memory after running out of memory (exit code 250) also resumes rather than restarting.
+- If the MEGAHIT options or input files have changed, the saved state is discarded and the assembly starts over.
+
+Requirements:
+
+- AWS Batch with a compute environment AMI that has the AWS CLI, as set with [`aws.batch.cliPath`](https://www.nextflow.io/docs/latest/aws.html). Nextflow mounts it into every task container; tell the MEGAHIT task where it is with `ext.aws_cli` (see below). Fusion file system is not supported.
+- The Batch job role must be able to read, write, list and delete objects under `--megahit_checkpoint_dir`. Using the same bucket as the work directory is easiest.
+- The pipeline does not delete the checkpoints. Add an [S3 lifecycle rule](https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lifecycle-mgmt.html) that expires the prefix, for example after 14 days.
+- `--tmp-dir` must not be set in `--megahit_options` (checkpointing is switched off if it is).
+
+Example configuration, passed with `-c`. Queue names depend on your AWS Batch setup:
+
+```groovy
+aws.batch.cliPath         = '/home/ec2-user/miniconda/bin/aws'
+aws.batch.maxSpotAttempts = 5          // AWS Batch re-runs a reclaimed job on spot; task.attempt is not increased
+
+process {
+    withName: MEGAHIT {
+        ext.aws_cli   = '/home/ec2-user/miniconda/bin/aws'   // same as aws.batch.cliPath
+        queue         = { task.attempt == 1 ? 'spot-highmem' : 'ondemand-highmem' }
+        memory        = 400.GB
+        time          = 72.h
+        maxRetries    = 2
+        // 250 = MEGAHIT out of memory; Integer.MAX_VALUE = no exit code (host terminated after spot retries ran out)
+        errorStrategy = { task.exitStatus in ((130..145) + [104, 175, 247, 250, Integer.MAX_VALUE]) ? 'retry' : 'finish' }
+    }
+}
+```
+
+```bash
+nextflow run nf-core/mag -profile <profile> -c spot.config --megahit_checkpoint_dir s3://<bucket>/megahit-checkpoints ...
+```
+
+With this configuration, up to 5 spot reclamations resume on spot from S3. If they keep coming, Nextflow retries once on the on-demand queue, still resuming from S3. This bounds the run time when a single MEGAHIT step takes longer than spot instances typically last.
+
+Further notes:
+
+- By default the MEGAHIT memory request doubles with each retry (`40.GB * task.attempt`). For large samples, set `memory` yourself as above, because the CPUs and memory of each attempt are what the resumed MEGAHIT uses.
+- Data uploaded: the binary read library (about 25–30 GB per 100 Gbp) once, then the graph files of each k, which can be tens of GB for complex metagenomes. Uploads are incremental and run while MEGAHIT works. Files that MEGAHIT deletes are also deleted from S3, and once the assembly finishes only the final outputs are kept there.
+- Each upload holds on to files that MEGAHIT has deleted until the upload finishes, so allow extra local disk of about one graph's size on the Batch instance.
+- At most one MEGAHIT step, plus the time to download the saved state, is repeated after an interruption.
+- The time between checks for a new completed step defaults to 30 seconds. It can be changed with `env.MEGAHIT_CKPT_INTERVAL = '60'` in your config.
+- `--megahit_checkpoint_dir` may also be an absolute path on a file system shared by all compute nodes, in which case the files are copied instead of uploaded. This is mainly used for testing.
+
 ## A note on the ancient DNA subworkflow
 
 nf-core/mag integrates an additional subworkflow to validate ancient DNA _de novo_ assembly that is activated by the parameter `--ancient_dna`.

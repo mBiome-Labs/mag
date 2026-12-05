@@ -630,6 +630,13 @@
                     "description": "Additional custom options for MEGAHIT.",
                     "help_text": "An example is adjusting presets (e.g. \"--presets meta-large\"), k-mers (e.g. \"-k 21,33,55,77\") or adding other [advanced options](https://github.com/voutcn/megahit#advanced-usage). For example, increase the minimum k-mer in the event of an error message such as \"Too many vertices in the unitig graph, you may increase the kmer size to remove tons of erroneous kmers.\" in the MEGAHIT log file. But not --threads, --memory, -o or input read files, because these are already in use. Must be used like this: --megahit_options='--presets meta-large'"
                 },
+                "megahit_checkpoint_dir": {
+                    "type": "string",
+                    "format": "directory-path",
+                    "fa_icon": "fas fa-save",
+                    "description": "S3 prefix where MEGAHIT keeps its checkpoints, so that an interrupted assembly (e.g. a spot reclamation) resumes instead of starting over.",
+                    "help_text": "Usually an `s3://` URI (e.g. `s3://my-bucket/megahit-checkpoints`) writable by the AWS Batch job role, ideally in the same bucket as the work directory. An absolute path on a file system shared by all compute nodes also works. Each assembly writes to `<prefix>/<session id>/MEGAHIT-<sample>/`, and the session id is kept across `-resume`. The AWS CLI must be available in the MEGAHIT container: set `ext.aws_cli` for `MEGAHIT` to the same path as `aws.batch.cliPath`. The pipeline does not delete the checkpoints, so add an S3 lifecycle rule that expires the prefix (e.g. after 14 days). See the usage documentation section 'Running MEGAHIT on spot instances'."
+                },
                 "skip_spades": {
                     "type": "boolean",
                     "description": "Skip Illumina-only SPAdes assembly."
